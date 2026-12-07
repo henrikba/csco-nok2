@@ -55,7 +55,7 @@ Data is stored as JSON files in `cache/`, one per symbol and bar size. The first
 ## Requirements
 
 - PHP 8.0 or newer with the `curl` extension
-- Apache or LiteSpeed with `.htaccess` support, used to block access to `cache/`, `api/lib/` and `.git`
+- Apache or LiteSpeed with `.htaccess` support, used to block access to `cache/`, `api/lib/` and `.git`, and to make browsers check for updated HTML, CSS and JS on every load
 - A `cache/` folder that PHP can write to
 
 ## Deploying

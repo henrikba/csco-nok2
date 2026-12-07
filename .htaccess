@@ -1,2 +1,10 @@
 # Hide the git repository (.git, .gitignore) when the site is deployed with git clone.
 RedirectMatch 404 /\.git
+
+# Make browsers check for a newer version of the page, CSS and JS on every load
+# (answered with a cheap "304 Not Modified" when nothing has changed), so updates show up immediately.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
