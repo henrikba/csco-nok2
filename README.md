@@ -8,7 +8,7 @@ A small Yahoo Finance-style web page that shows the Cisco Systems (CSCO) share p
 
 - Price chart in NOK for 1D, 1U, 1M, 6M, 1Å, 3Å, 5Å and 10Å
 - Hover tooltip with the NOK price, plus the CSCO price in USD and the USD/NOK rate used
-- Optional thin extra line ("Vis også"): USD/NOK (default), CSCO in USD, or none. It has its own hidden scale, so it shows the shape of the movement rather than the level. The choice is remembered in the browser.
+- Optional thin extra line ("Vis også"): none (default), USD/NOK, or CSCO in USD. It has its own hidden scale, so it shows the shape of the movement rather than the level. The choice is remembered in the browser.
 - Header with the latest NOK price and the change for the selected period
 - Stats panel: start price (or previous close on 1D), range for the selected period, 52-week range, latest CSCO and USD/NOK
 - 1D refreshes every minute while the US market is open

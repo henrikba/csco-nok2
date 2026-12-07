@@ -167,7 +167,7 @@
         } catch (e) {
             // Storage can be unavailable (e.g. blocked cookies); fall back to the default.
         }
-        return 'fx';
+        return 'none';
     }
 
     function renderOverlay() {
