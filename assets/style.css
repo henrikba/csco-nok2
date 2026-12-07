@@ -6,6 +6,7 @@
     --border: #e0e4e9;
     --bg-soft: #f5f8fa;
     --accent: #6001d2;
+    --overlay: #2f6fde;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: var(--text);
 }
@@ -183,6 +184,56 @@ body {
 .tooltip-row span:last-child {
     color: var(--text);
     font-variant-numeric: tabular-nums;
+}
+
+.tooltip-row.overlay span:first-child::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: var(--overlay);
+}
+
+.overlay-picker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.overlay-label {
+    margin-right: 4px;
+    color: var(--muted);
+}
+
+.overlay-picker button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.overlay-picker button.active {
+    color: var(--text);
+    border-color: var(--overlay);
+    background: #eef3fd;
+}
+
+.overlay-picker .swatch {
+    width: 12px;
+    height: 2px;
+    background: var(--overlay);
 }
 
 .tooltip-time {

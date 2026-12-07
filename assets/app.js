@@ -16,9 +16,11 @@
         '5y': 'siste 5 år',
         '10y': 'siste 10 år',
     };
-    const COLORS = { up: '#00873c', down: '#eb0f29', prevClose: '#8a9199' };
+    const COLORS = { up: '#00873c', down: '#eb0f29', prevClose: '#8a9199', overlay: '#2f6fde' };
     const REFRESH_MS = 60 * 1000;
     const CLIENT_CACHE_MS = 60 * 1000;
+    const OVERLAY_VALUES = { fx: (p) => p.fx, csco: (p) => p.csco };
+    const OVERLAY_STORAGE_KEY = 'csco_nok.overlay';
 
     const fmtNok = new Intl.NumberFormat('nb-NO', { style: 'currency', currency: 'NOK' });
     const fmt2 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -71,6 +73,9 @@
         ttNok: $('tt-nok'),
         ttCsco: $('tt-csco'),
         ttFx: $('tt-fx'),
+        ttRowCsco: $('tt-row-csco'),
+        ttRowFx: $('tt-row-fx'),
+        overlayPicker: $('overlay-picker'),
         ttTime: $('tt-time'),
         statBaseLabel: $('stat-base-label'),
         statBase: $('stat-base'),
@@ -85,6 +90,8 @@
         range: null,
         data: null,
         pointsByTime: new Map(),
+        plotted: [],
+        overlay: readOverlayChoice(),
         prevCloseLine: null,
         prevCloseValue: null,
         requestSeq: 0,
@@ -104,6 +111,9 @@
         rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },
         timeScale: {
             borderVisible: false,
+            // The default (0.5 px per bar) makes fitContent drop the oldest years of 10Å on narrow screens.
+            minBarSpacing: 0.01,
+            lockVisibleTimeRangeOnResize: true,
             tickMarkFormatter: (time, type) => {
                 if (type >= LWC.TickMarkType.Time && state.range !== '1d') {
                     return '';
@@ -114,7 +124,8 @@
         crosshair: {
             mode: LWC.CrosshairMode.Magnet,
             vertLine: { labelVisible: false, style: LWC.LineStyle.Solid, color: '#c3c8cd' },
-            horzLine: { color: '#c3c8cd' },
+            // Hidden because it can snap to the overlay line, whose values don't belong on the NOK axis.
+            horzLine: { visible: false, labelVisible: false },
         },
         localization: { locale: 'nb-NO', priceFormatter: (p) => fmt2.format(p) },
         handleScroll: false,
@@ -136,6 +147,40 @@
         },
     });
 
+    // Drawn on its own hidden price scale; the values are shown in the tooltip instead.
+    const overlaySeries = chart.addLineSeries({
+        priceScaleId: 'overlay',
+        color: COLORS.overlay,
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerRadius: 3,
+    });
+    chart.priceScale('overlay').applyOptions({ scaleMargins: { top: 0.12, bottom: 0.08 } });
+
+    function readOverlayChoice() {
+        try {
+            const v = localStorage.getItem(OVERLAY_STORAGE_KEY);
+            if (v === 'none' || v in OVERLAY_VALUES) {
+                return v;
+            }
+        } catch (e) {
+            // Storage can be unavailable (e.g. blocked cookies); fall back to the default.
+        }
+        return 'fx';
+    }
+
+    function renderOverlay() {
+        const value = OVERLAY_VALUES[state.overlay];
+        overlaySeries.setData(value ? state.plotted.map(({ time, p }) => ({ time, value: value(p) })) : []);
+
+        for (const btn of el.overlayPicker.querySelectorAll('button')) {
+            btn.classList.toggle('active', btn.dataset.overlay === state.overlay);
+        }
+        el.ttRowFx.classList.toggle('overlay', state.overlay === 'fx');
+        el.ttRowCsco.classList.toggle('overlay', state.overlay === 'csco');
+    }
+
     function renderChart(range, data) {
         const s = data.summary;
         const color = s.changeNok >= 0 ? COLORS.up : COLORS.down;
@@ -144,6 +189,7 @@
 
         // Lightweight Charts silently misdraws unless times are strictly ascending.
         state.pointsByTime.clear();
+        state.plotted = [];
         const seriesData = [];
         for (const p of data.points) {
             const time = toOsloChartTime(p.t);
@@ -151,6 +197,7 @@
                 continue;
             }
             state.pointsByTime.set(time, p);
+            state.plotted.push({ time, p });
             seriesData.push({ time, value: p.nok });
         }
 
@@ -169,6 +216,7 @@
         state.prevCloseValue = range === '1d' && s.prevCloseNok !== null ? s.prevCloseNok : null;
 
         series.setData(seriesData);
+        renderOverlay();
 
         if (state.prevCloseValue !== null) {
             state.prevCloseLine = series.createPriceLine({
@@ -313,6 +361,20 @@
         }
     });
     window.addEventListener('hashchange', () => load(rangeFromHash()));
+
+    el.overlayPicker.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-overlay]');
+        if (!btn) {
+            return;
+        }
+        state.overlay = btn.dataset.overlay;
+        try {
+            localStorage.setItem(OVERLAY_STORAGE_KEY, state.overlay);
+        } catch (err) {
+            // Not remembered across visits, but still applied now.
+        }
+        renderOverlay();
+    });
 
     setInterval(() => {
         if (state.range === '1d' && state.data && state.data.summary.marketOpen && !document.hidden) {

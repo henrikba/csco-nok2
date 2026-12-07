@@ -6,6 +6,9 @@ require_once __DIR__ . '/market.php';
 /** Daily USD/NOK closes keyed by calendar date, with nearest-date lookup. */
 final class FxDaily
 {
+    /** A close this far off both neighbours, in the same direction, is treated as a bad tick. */
+    private const SPIKE_THRESHOLD = 0.05;
+
     /** @var list<string> sorted Y-m-d */
     private array $dates;
     /** @var list<float> */
@@ -14,7 +17,11 @@ final class FxDaily
     public function __construct(array $rows, string $tz)
     {
         $byDate = [];
-        foreach ($rows as $r) {
+        $last = count($rows) - 1;
+        foreach ($rows as $i => $r) {
+            if ($i > 0 && $i < $last && self::isSpike($rows[$i - 1][4], $r[4], $rows[$i + 1][4])) {
+                continue;
+            }
             $byDate[day_key($r[0], $tz)] = $r[4];
         }
         ksort($byDate);
@@ -61,6 +68,15 @@ final class FxDaily
             $i = $distAfter < $distBefore ? $after : $before;
         }
         return [$this->rates[$i], $this->dates[$i]];
+    }
+
+    private static function isSpike(float $prev, float $close, float $next): bool
+    {
+        $vsPrev = $close / $prev - 1;
+        $vsNext = $close / $next - 1;
+        return abs($vsPrev) > self::SPIKE_THRESHOLD
+            && abs($vsNext) > self::SPIKE_THRESHOLD
+            && ($vsPrev > 0) === ($vsNext > 0);
     }
 
     private static function dayNumber(string $date): int
