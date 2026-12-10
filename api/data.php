@@ -97,7 +97,8 @@ function build_summary(string $range, array $points, array $dailyPoints, int $as
     $w52Low = $year ? min(array_column($year, 'lowNok')) : $rangeLow;
     $w52High = $year ? max(array_column($year, 'highNok')) : $rangeHigh;
 
-    $base = $range === '1d' && $prevCloseNok !== null ? $prevCloseNok : $points[0]['nok'];
+    $basePoint = $range === '1d' && $prev !== null ? $prev : $points[0];
+    $base = $basePoint['nok'];
     $now = time();
     $lastDailyDate = $dailyPoints ? $dailyPoints[count($dailyPoints) - 1]['d'] : '';
 
@@ -106,6 +107,8 @@ function build_summary(string $range, array $points, array $dailyPoints, int $as
         'changeNok' => round($lastNok - $base, 4),
         'changePct' => $base > 0 ? round(($lastNok / $base - 1) * 100, 4) : 0,
         'baseNok' => round($base, 4),
+        'baseCsco' => round($basePoint['csco'], 4),
+        'baseFx' => round($basePoint['fx'], 5),
         'prevCloseNok' => $prevCloseNok !== null ? round($prevCloseNok, 4) : null,
         'rangeLowNok' => round(min($rangeLow, $lastNok), 4),
         'rangeHighNok' => round(max($rangeHigh, $lastNok), 4),

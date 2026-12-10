@@ -19,7 +19,7 @@
     const COLORS = { up: '#00873c', down: '#eb0f29', prevClose: '#8a9199', overlay: '#2f6fde' };
     const REFRESH_MS = 60 * 1000;
     const CLIENT_CACHE_MS = 60 * 1000;
-    const OVERLAY_VALUES = { fx: (p) => p.fx, csco: (p) => p.csco };
+    const OVERLAYS = ['none', 'fx', 'fixed'];
     const OVERLAY_STORAGE_KEY = 'csco_nok.overlay';
 
     const fmtNok = new Intl.NumberFormat('nb-NO', { style: 'currency', currency: 'NOK' });
@@ -73,8 +73,12 @@
         ttNok: $('tt-nok'),
         ttCsco: $('tt-csco'),
         ttFx: $('tt-fx'),
-        ttRowCsco: $('tt-row-csco'),
         ttRowFx: $('tt-row-fx'),
+        ttRowFixed: $('tt-row-fixed'),
+        ttRowEffect: $('tt-row-effect'),
+        ttFixed: $('tt-fixed'),
+        ttEffect: $('tt-effect'),
+        breakdown: $('breakdown'),
         overlayPicker: $('overlay-picker'),
         ttTime: $('tt-time'),
         statBaseLabel: $('stat-base-label'),
@@ -147,21 +151,23 @@
         },
     });
 
-    // Drawn on its own hidden price scale; the values are shown in the tooltip instead.
-    const overlaySeries = chart.addLineSeries({
-        priceScaleId: 'overlay',
+    const overlayLine = {
         color: COLORS.overlay,
         lineWidth: 1,
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerRadius: 3,
-    });
+    };
+    // USD/NOK is drawn on its own hidden price scale; the values are shown in the tooltip instead.
+    const fxSeries = chart.addLineSeries({ ...overlayLine, priceScaleId: 'overlay' });
     chart.priceScale('overlay').applyOptions({ scaleMargins: { top: 0.12, bottom: 0.08 } });
+    // CSCO at the period's starting USD/NOK shares the NOK axis, so the gap to the main line is the currency effect.
+    const fixedSeries = chart.addLineSeries(overlayLine);
 
     function readOverlayChoice() {
         try {
             const v = localStorage.getItem(OVERLAY_STORAGE_KEY);
-            if (v === 'none' || v in OVERLAY_VALUES) {
+            if (OVERLAYS.includes(v)) {
                 return v;
             }
         } catch (e) {
@@ -170,15 +176,21 @@
         return 'none';
     }
 
+    function fixedRateNok(p) {
+        return p.csco * state.data.summary.baseFx;
+    }
+
     function renderOverlay() {
-        const value = OVERLAY_VALUES[state.overlay];
-        overlaySeries.setData(value ? state.plotted.map(({ time, p }) => ({ time, value: value(p) })) : []);
+        const line = (value) => state.plotted.map(({ time, p }) => ({ time, value: value(p) }));
+        fxSeries.setData(state.overlay === 'fx' ? line((p) => p.fx) : []);
+        fixedSeries.setData(state.overlay === 'fixed' ? line(fixedRateNok) : []);
 
         for (const btn of el.overlayPicker.querySelectorAll('button')) {
             btn.classList.toggle('active', btn.dataset.overlay === state.overlay);
         }
         el.ttRowFx.classList.toggle('overlay', state.overlay === 'fx');
-        el.ttRowCsco.classList.toggle('overlay', state.overlay === 'csco');
+        el.ttRowFixed.hidden = state.overlay !== 'fixed';
+        el.ttRowEffect.hidden = state.overlay !== 'fixed';
     }
 
     function renderChart(range, data) {
@@ -239,6 +251,7 @@
         el.change.textContent = `${fmtSigned.format(s.changeNok)} (${fmtPct.format(s.changePct / 100)})`;
         el.change.className = `change ${dir}`;
         el.changePeriod.textContent = PERIOD_LABELS[range];
+        renderBreakdown(s);
         el.marketStatus.textContent = s.marketOpen ? 'Markedet er åpent' : 'Markedet er stengt';
         el.marketStatus.classList.toggle('open', s.marketOpen);
         el.asOf.textContent = `Sist oppdatert ${fmtDateTime.format(new Date(s.asOf * 1000))}`;
@@ -253,6 +266,27 @@
         el.statFx.textContent = fmt4.format(s.lastFx);
 
         document.title = `${fmtNok.format(s.lastNok)} · CSCO i NOK`;
+    }
+
+    /** The NOK change split into the stock's own move and the currency's. */
+    function renderBreakdown(s) {
+        const item = (label, text, value) => {
+            const wrap = document.createElement('span');
+            wrap.className = 'breakdown-item';
+            const num = document.createElement('span');
+            num.textContent = text;
+            num.className = value >= 0 ? 'up' : 'down';
+            wrap.append(`${label} `, num);
+            return wrap;
+        };
+        const cscoPct = s.lastCsco / s.baseCsco - 1;
+        const fxPct = s.lastFx / s.baseFx - 1;
+        const effect = s.lastNok - s.lastCsco * s.baseFx;
+        el.breakdown.replaceChildren(
+            item('CSCO i USD', fmtPct.format(cscoPct), cscoPct), ' · ',
+            item('USD/NOK', fmtPct.format(fxPct), fxPct), ' · ',
+            item('Valutaeffekt', `${fmtSigned.format(effect)} kr`, effect),
+        );
     }
 
     function fxNote(p) {
@@ -276,6 +310,11 @@
         el.ttNok.textContent = fmtNok.format(p.nok);
         el.ttCsco.textContent = `${fmt2.format(p.csco)} USD`;
         el.ttFx.textContent = fmt4.format(p.fx) + fxNote(p);
+        if (state.overlay === 'fixed') {
+            const fixed = fixedRateNok(p);
+            el.ttFixed.textContent = fmtNok.format(fixed);
+            el.ttEffect.textContent = `${fmtSigned.format(p.nok - fixed)} kr`;
+        }
         el.ttTime.textContent = (INTRADAY.has(state.range) ? fmtDateTime : fmtDate).format(new Date(p.t * 1000));
         el.tooltip.hidden = false;
 

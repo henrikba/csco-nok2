@@ -16,6 +16,7 @@
             <span id="change" class="change"></span>
             <span id="change-period" class="change-period"></span>
         </div>
+        <div id="breakdown" class="quote-breakdown"></div>
         <div class="quote-meta">
             <span id="market-status" class="market-status"></span>
             <span id="as-of"></span>
@@ -38,8 +39,10 @@
         <div id="chart" class="chart"></div>
         <div id="tooltip" class="tooltip" hidden>
             <div class="tooltip-nok" id="tt-nok"></div>
-            <div class="tooltip-row" id="tt-row-csco"><span>CSCO</span><span id="tt-csco"></span></div>
+            <div class="tooltip-row"><span>CSCO</span><span id="tt-csco"></span></div>
             <div class="tooltip-row" id="tt-row-fx"><span>USD/NOK</span><span id="tt-fx"></span></div>
+            <div class="tooltip-row overlay" id="tt-row-fixed" hidden><span>Ved fast kurs</span><span id="tt-fixed"></span></div>
+            <div class="tooltip-row" id="tt-row-effect" hidden><span>Valutaeffekt</span><span id="tt-effect"></span></div>
             <div class="tooltip-time" id="tt-time"></div>
         </div>
         <div id="chart-message" class="chart-message" hidden></div>
@@ -49,7 +52,7 @@
         <span class="overlay-label">Vis også:</span>
         <button type="button" data-overlay="none">Ingen</button>
         <button type="button" data-overlay="fx"><span class="swatch"></span>USD/NOK</button>
-        <button type="button" data-overlay="csco"><span class="swatch"></span>CSCO i USD</button>
+        <button type="button" data-overlay="fixed"><span class="swatch"></span>CSCO ved fast kurs</button>
     </div>
 
     <section class="stats" aria-label="Nøkkeltall">
@@ -64,8 +67,9 @@
 
     <footer class="footer">
         Kilde: Yahoo Finance (CSCO og USD/NOK). Kurs i NOK = CSCO i USD × USD/NOK på samme tidspunkt.
-        Når kurs for tidspunktet mangler, brukes dagskurs. Den tynne blå linjen har egen skala og viser formen på
-        utviklingen, ikke nivået. Data kan være forsinket. Ikke investeringsråd.
+        Når kurs for tidspunktet mangler, brukes dagskurs. USD/NOK-linjen har egen skala og viser formen på
+        utviklingen, ikke nivået. «CSCO ved fast kurs» er CSCO omregnet med USD/NOK ved periodens start, så avstanden
+        til den grønne linjen er valutaeffekten. Data kan være forsinket. Ikke investeringsråd.
         Grafer: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™.
     </footer>
 </main>
