@@ -16,13 +16,21 @@ final class FxDaily
 
     public function __construct(array $rows, string $tz)
     {
-        $byDate = [];
+        // Yahoo's completed daily FX bars have close ≈ open: the rate at midnight London at the start
+        // of the day. The end-of-day rate for a date is therefore the next bar's open; only the
+        // latest (still running) bar has a live close.
         $last = count($rows) - 1;
+        $rates = [];
         foreach ($rows as $i => $r) {
-            if ($i > 0 && $i < $last && self::isSpike($rows[$i - 1][4], $r[4], $rows[$i + 1][4])) {
+            $rates[] = $i < $last ? $rows[$i + 1][1] : $r[4];
+        }
+
+        $byDate = [];
+        foreach ($rows as $i => $r) {
+            if ($i > 0 && $i < $last && self::isSpike($rates[$i - 1], $rates[$i], $rates[$i + 1])) {
                 continue;
             }
-            $byDate[day_key($r[0], $tz)] = $r[4];
+            $byDate[day_key($r[0], $tz)] = $rates[$i];
         }
         ksort($byDate);
         $this->dates = array_map('strval', array_keys($byDate));

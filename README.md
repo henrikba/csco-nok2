@@ -41,7 +41,7 @@ Both series come from Yahoo Finance's chart endpoint: `CSCO` for the share price
 Each CSCO price is multiplied by a USD/NOK rate:
 
 - **Intraday:** the latest USD/NOK bar at or before the CSCO bar, on the same trading day. If a day has no intraday rates, that day's daily rate is used for the whole day (shown as "dagskurs" in the tooltip).
-- **Daily:** the USD/NOK close on the same date. If that date has no rate, the nearest date is used; on a tie, the earlier one.
+- **Daily:** the USD/NOK rate at the end of the same date. If that date has no rate, the nearest date is used; on a tie, the earlier one. Yahoo's completed daily USD/NOK bars have a "close" that is really the opening rate at midnight London time, so the end-of-day rate for a date is taken from the next bar's open, about 3–4 hours after Nasdaq closes. Only the current day uses the live rate.
 - **Bad values from Yahoo:** Yahoo's daily USD/NOK history contains a few obviously wrong closes, such as 7.74 on 20 March 2020 when the real rate was about 11.3. A daily close that is more than 5 % off both neighbouring days, in the same direction, is ignored, and the nearest-date rule fills the gap.
 
 ### Caching
